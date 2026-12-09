@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {routes,angle,fresh,tick} from '../flight.mjs';
+import {routes,angle,fresh,tick,crossesGate} from '../flight.mjs';
 
 const step=1/60;
 function fly(f, input, seconds){for(let i=0;i<seconds/step;i++)tick(f,input,step)}
@@ -43,6 +43,28 @@ test('a water scrape costs five seconds once and recovers above the surface',()=
  tick(f,{},step);assert.equal(f.penalty,1);assert.deepEqual(f.events,[{kind:'bump'}]);
  assert.ok(f.p.y>=36);assert.ok(Math.abs(f.remaining-(routes[0].time-5-step))<.0001);
  fly(f,{pitch:-1},.4); assert.equal(f.penalty,1);
+});
+
+test('a swept ring crossing must intersect the visible disk, in either direction',()=>{
+ const g={x:100,y:50,z:-100,turn:Math.PI/2};
+ const left={x:61,y:60,z:-108},right={x:139,y:52,z:-114};
+ assert.ok(crossesGate(left,right,g,21));
+ assert.ok(crossesGate(right,left,g,21));
+ assert.ok(crossesGate(left,{x:100,y:50,z:-100},g,21));
+ assert.equal(crossesGate({x:100,y:50,z:-100},right,g,21),false);
+ assert.equal(crossesGate({x:110,y:50,z:-100},{x:120,y:50,z:-100},g,21),false);
+ assert.equal(crossesGate({x:99,y:50,z:-124},{x:102,y:50,z:-124},g,21),false);
+ assert.equal(crossesGate({x:99,y:72,z:-100},{x:102,y:72,z:-100},g,21),false);
+});
+
+test('passing near the ring and flying away does not dispatch; turning back through does',()=>{
+ const f=fresh(routes[0]),s=f.route.stops[0],x=Math.sin(s.turn),z=Math.cos(s.turn);
+ Object.assign(f.p,{x:s.x+x*4,y:s.y,z:s.z+z*4,yaw:s.turn});
+ fly(f,{},.06);
+ assert.equal(f.goal,0);
+ f.p.yaw=angle(s.turn+Math.PI);
+ fly(f,{},.27);
+ assert.equal(f.goal,1);
 });
 
 test('a skipped gate cannot settle a later delivery',()=>{

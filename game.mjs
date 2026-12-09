@@ -102,7 +102,7 @@ function updateHUD(){
  $('pointer').style.transform='rotate('+bear+'rad)';
  display($('target'),t.name.toUpperCase()+'  ·  '+Math.round(distance)+' m'+(alt>13?'  ↑':alt< -13?'  ↓':''));
  const next=r.stops[flight.goal+1];
- display($('next'),distance<85&&next?'THEN '+next.name.toUpperCase():'');
+ display($('next'),distance<115&&Math.abs(bear)>1.65?'RING BEHIND YOU · BANK TO TURN':distance<85&&next?'THEN '+next.name.toUpperCase():'');
  display($('hint'),flight.gust>0?'UPDRAFT  ·  free lift + speed':distance<86?'FLY THROUGH THE GOLD RING':'↑ Climb  ·  ↓ Dive for speed  ·  Green ribbons lift');
  if(flight.elapsed>=radioUntil)$('radio').hidden=true;
 }

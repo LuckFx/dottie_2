@@ -46,6 +46,18 @@ function crosses(a,b,s,r){
  const t=den?clamp(((s.x-a.x)*x+(s.y-a.y)*y+(s.z-a.z)*z)/den,0,1):0;
  return Math.hypot(s.x-a.x-t*x,s.y-a.y-t*y,s.z-a.z-t*z)<r;
 }
+export function crossesGate(a,b,gate,radius){
+ // The drawn ring uses the horizontal tangent (cos(turn), -sin(turn)).
+ // Its normal is therefore (sin(turn), cos(turn)) in the XZ plane.
+ const nx=Math.sin(gate.turn),nz=Math.cos(gate.turn);
+ const offset=p=>(p.x-gate.x)*nx+(p.z-gate.z)*nz;
+ const from=offset(a),to=offset(b);
+ if(!((from<0&&to>=0)||(from>0&&to<=0)))return false;
+ const t=from/(from-to);
+ const x=a.x+(b.x-a.x)*t-gate.x,y=a.y+(b.y-a.y)*t-gate.y,z=a.z+(b.z-a.z)*t-gate.z;
+ // Less forgiveness than the thickness of the visible gold rim.
+ return Math.hypot(x,y,z)<=radius+.6;
+}
 export function tick(f,input,dt){
  if(f.done||dt<=0)return;
  const {p,route}=f, old={x:p.x,y:p.y,z:p.z};
@@ -64,7 +76,8 @@ export function tick(f,input,dt){
  p.y=clamp(p.y,12,190);
  if(p.y===12||p.y===190)p.vy*=.78;
  const hit=f.world.islands.find(a=>p.y<a.top+3&&Math.hypot(p.x-a.x,p.z-a.z)<a.r*.65);
- if((hit||p.y<14)&&f.bump===0){
+ const scrape=(hit||p.y<14)&&f.bump===0;
+ if(scrape){
   f.bump=2.3;f.remaining-=5;f.penalty+=1;
   if(hit){
    const dx=p.x-hit.x,dz=p.z-hit.z,d=Math.hypot(dx,dz)||1;
@@ -78,7 +91,7 @@ export function tick(f,input,dt){
   f.taken.add(coin.id);f.coins++;f.score+=150;f.remaining+=3;f.events.push({kind:'coin'});
  }
  const s=route.stops[f.goal];
- if(s&&crosses(old,p,s,route.radius)){
+ if(s&&!scrape&&crossesGate(old,p,s,route.radius)){
   f.remaining+=route.bonus;
   f.score+=500+Math.round(p.v)*3;
   f.goal++;f.events.push({kind:'stop',name:s.name});
